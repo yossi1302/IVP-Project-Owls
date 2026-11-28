@@ -1,8 +1,4 @@
-"""Coordinate checks for locate_clock on real training images.
-
-Skipped when the dataset is not in data/raw/. Uses the first images of
-train.csv in file order; nothing is chosen by filename.
-"""
+"""Coordinate checks on the first training images (skipped if data/raw is missing)."""
 
 import csv
 import sys
@@ -40,8 +36,7 @@ def images():
 
 
 def test_result_is_in_original_pixels(images):
-    """Detecting on the full image must equal detecting on the shrunk copy
-    and mapping back, because detection runs on exactly that copy."""
+    # full image result should equal shrunk-copy result scaled back up
     resized_count = 0
     for image in images:
         small, scale = resize_for_detection(image)

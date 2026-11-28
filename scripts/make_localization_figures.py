@@ -1,16 +1,6 @@
-"""Make the report figures for clock localization.
+"""Make the localization figures for the report (saved in outputs/report_figures/).
 
-Usage:
-    .venv/bin/python scripts/make_localization_figures.py
-
-Writes PNG files to outputs/report_figures/ (git-ignored):
-- localization_pipeline.png   the steps on one training image
-- localization_fallback.png   first pass vs CLAHE fallback on weak images
-- localization_examples.png   typical successes and failure cases
-
-The example images are picked by their row number in train.csv to show
-typical behaviour, including failures. They only illustrate the method;
-the detector itself treats every image the same way.
+Usage: .venv/bin/python scripts/make_localization_figures.py
 """
 
 import csv
@@ -56,7 +46,7 @@ def training_ids():
 
 
 def load_small(number, ids):
-    """Training image as resized RGB (for display) and resized gray."""
+    """Resized RGB (for plotting) and gray version of a training image."""
     image = cv2.imread(str(data_dir / "train" / "train" / ids[number]))
     small, _scale = resize_for_detection(image)
     return cv2.cvtColor(small, cv2.COLOR_BGR2RGB), to_gray(small)
@@ -91,7 +81,7 @@ def pipeline_figure(ids):
     show(axes[3], rgb, f"(d) {len(scored)} Hough candidates")
     norm = plt.Normalize(min(s[0] for s in scored), max(s[0] for s in scored))
     cmap = plt.get_cmap("viridis")
-    for score, cx, cy, r in sorted(scored):  # best drawn last, on top
+    for score, cx, cy, r in sorted(scored):
         axes[3].add_patch(Circle((cx, cy), r, fill=False, color=cmap(norm(score)),
                                  linewidth=1.0))
     bar = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=axes[3],

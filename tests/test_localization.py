@@ -1,8 +1,4 @@
-"""Checks for src/localization.py using synthetic drawn clocks.
-
-These images are generated here, not taken from the dataset. They check the
-coordinate handling and failure behaviour, not real-world accuracy.
-"""
+"""Tests for src/localization.py on drawn (fake) clocks."""
 
 import sys
 from pathlib import Path
@@ -65,7 +61,7 @@ def test_small_image_is_not_resized():
 
 
 def test_portrait_image():
-    # Height is the long side here; checks that width/height are not swapped.
+    # height is the long side, catches width/height mix-ups
     cx, cy, r = 500, 1400, 420
     image = draw_clock(1000, 2000, cx, cy, r)
     assert_close(locate_clock(image), cx, cy, r)
@@ -96,7 +92,7 @@ def test_noise_only_returns_none():
 
 
 def test_circle_smaller_than_min_radius_is_ignored():
-    # The clock radius is below min_radius_frac of the short side.
+    # radius is below min_radius_frac
     r = int(0.5 * PARAMS["min_radius_frac"] * 600)
     image = draw_clock(800, 600, 400, 300, r)
     assert locate_clock(image) is None

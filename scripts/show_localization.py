@@ -1,17 +1,7 @@
-"""Draw locate_clock results on dataset images for visual inspection.
+"""Draw the detected circles on the dataset images so we can look at them.
 
-Usage:
-    .venv/bin/python scripts/show_localization.py [--split train] [--limit N]
-
-Writes, under outputs/localization/:
-- <split>/<image>.jpg   one overlay per image (green circle, red centre,
-                        radius, score and method bottom-left)
-- <split>_results.csv   detected circle per image, in original pixels
-- <split>_sheet_K.jpg   contact sheets of 25 numbered thumbnails, where the
-                        number is the image's row in the CSV (0-based)
-
-The overlays are only for looking at the detector's behaviour; nothing here
-feeds corrections back into the detection.
+Usage: .venv/bin/python scripts/show_localization.py [--split train] [--limit N]
+Output goes to outputs/localization/.
 """
 
 import argparse
@@ -36,12 +26,11 @@ SHEET_ROWS = 5
 
 
 def draw_overlay(image, details):
-    """Return a copy of image with the detected circle and centre drawn."""
     overlay = image.copy()
     height, width = image.shape[:2]
     thickness = max(2, round(max(height, width) / 300))
     font_scale = thickness / 2
-    text_pos = (10 * thickness, height - 10 * thickness)  # bottom-left corner
+    text_pos = (10 * thickness, height - 10 * thickness)
     if details is None:
         cv2.putText(overlay, "NOT FOUND", text_pos, cv2.FONT_HERSHEY_SIMPLEX,
                     font_scale, (0, 0, 255), thickness)
@@ -57,7 +46,7 @@ def draw_overlay(image, details):
 
 
 def thumbnail(image, number):
-    """Fit image into a square white tile and write its number on it."""
+    """Small square tile with the image number in the corner."""
     height, width = image.shape[:2]
     scale = SHEET_TILE / max(height, width)
     small = cv2.resize(image, (round(width * scale), round(height * scale)),

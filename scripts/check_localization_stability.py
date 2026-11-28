@@ -1,18 +1,9 @@
-"""Check that detections move correctly when a training image is changed.
+"""Check if the detection stays put when an image is shrunk or padded.
 
-Usage:
-    .venv/bin/python scripts/check_localization_stability.py [--limit N]
+Shrinking to half size or adding a black border top-left should move the
+circle by a known amount. If it jumps somewhere else, that image is a hard case.
 
-For every training image where a clock is found, the image is changed in
-two ways whose effect on the true clock position is known exactly:
-- half:  shrunk to half size, so the circle should be the same after
-         multiplying by 2 (checks resizing + mapping back to pixels)
-- pad:   a black border is added on the top and left, so the centre should
-         move by the border width and the radius should not change
-
-The error is reported relative to the radius found on the original image.
-Large errors mean the detector picked a different circle, which marks the
-image as difficult. This is a diagnostic only; it doesn't change detection.
+Usage: .venv/bin/python scripts/check_localization_stability.py [--limit N]
 """
 
 import argparse
@@ -37,7 +28,7 @@ PAD_FRACTION = 0.10  # border width as a fraction of the image height
 
 
 def relative_errors(reference, moved_back):
-    """(centre error, radius error) relative to the reference radius."""
+    """Centre and radius error, as a fraction of the original radius."""
     if moved_back is None:
         return float("inf"), float("inf")
     cx, cy, r = reference
@@ -66,7 +57,7 @@ def main():
         half_w, half_h = width // 2, height // 2
         half = locate_clock(cv2.resize(image, (half_w, half_h), interpolation=cv2.INTER_AREA))
         if half is not None:
-            # x and y are scaled separately because // 2 may round odd sizes.
+            # scale x and y separately since // 2 rounds odd sizes
             half = (half[0] * width / half_w, half[1] * height / half_h, half[2] * width / half_w)
 
         pad = round(PAD_FRACTION * height)

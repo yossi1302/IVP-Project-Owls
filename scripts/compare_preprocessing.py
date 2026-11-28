@@ -1,26 +1,11 @@
-"""Compare preprocessing options for clock localization on training images.
+"""Try different preprocessing before the circle detector and compare.
 
-Usage:
-    .venv/bin/python scripts/compare_preprocessing.py [--limit N]
+No ground truth for the clock position, so we count found / weak results,
+check stability (same test as check_localization_stability.py) and save
+side-by-side pictures where a variant disagrees with the current method.
 
-Every variant runs the same circle detector (Hough candidates + radial edge
-score, src/localization.py) and only changes what happens before it:
-colour channel, smoothing filter, or working resolution. Variants run the
-first pass only (no fallback), so each preprocessing step is judged on its
-own. The full current method (first pass + CLAHE fallback) is included as a
-reference row, and so is the current method with a stronger median blur.
-
-There are no ground-truth clock positions, so the measures are:
-- found:     images where a circle is returned
-- weak:      found circles with score below PARAMS["weak_score"]
-- half/pad:  stability under shrinking to half size / adding a border,
-             same test as scripts/check_localization_stability.py
-             (centre error <= 5% and radius error <= 10% of the radius)
-- ms/image:  resizing + detection time per image (excludes file loading)
-- differ:    images where the circle differs from the current method; these
-             are written as side-by-side sheets for visual inspection.
-
-Results go to outputs/localization/preprocessing/.
+Usage: .venv/bin/python scripts/compare_preprocessing.py [--limit N]
+Output goes to outputs/localization/preprocessing/.
 """
 
 import argparse
@@ -65,7 +50,7 @@ def gaussian(small):
 
 
 def bilateral(small):
-    # Edge-preserving smoothing: averages similar neighbouring intensities.
+    # smooths but keeps edges
     return cv2.bilateralFilter(to_gray(small), 9, 50, 50)
 
 
@@ -78,11 +63,11 @@ def saturation(small):
 
 
 def hsv_value(small):
-    # V = max(B, G, R): keeps coloured rims bright where gray can lose them.
+    # V = max(B, G, R)
     return cv2.cvtColor(small, cv2.COLOR_BGR2HSV)[:, :, 2]
 
 
-# name: (channel function, PARAMS overrides, use full method with fallback)
+# name: (channel function, PARAMS changes, use fallback too)
 VARIANTS = {
     REFERENCE: (to_gray, {}, True),
     "gray + median 5 (first pass)": (to_gray, {}, False),
@@ -100,7 +85,6 @@ VARIANTS = {
 
 
 def run_variant(image, variant):
-    """Detect on image with one variant; circle in image pixels or None."""
     channel_fn, overrides, full = VARIANTS[variant]
     params = dict(PARAMS, **overrides)
     small, scale = resize_for_detection(image, params["work_size"])
@@ -206,7 +190,7 @@ def main():
         writer.writerow(["number", "ID", "variant", "cx", "cy", "radius", "score"])
         writer.writerows(per_image)
 
-    # Side-by-side sheets: left = current method, right = variant (suffix v).
+    # left = current method, right = variant
     for k, variant in enumerate(VARIANTS):
         pairs = tiles[variant]
         if not pairs:
